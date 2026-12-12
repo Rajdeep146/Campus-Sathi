@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+  <div class="user-identity">
+    {% set target_profile = profile %}
+    {% set avatar_size = 'avatar-svg-lg' %}
+    {% include '_avatar.html' %}
+    <div>
+      <h1 style="margin: 0; font-size: clamp(1.55rem, 4vw, 2.1rem); line-height: 1.15;">{{ profile.username }}</h1>
+      {% set rinfo = get_rating(profile.id) %}
+      <div class="cs-account-trust-card" style="margin-top: 8px; display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 7px 14px; border-radius: 14px; background: linear-gradient(135deg, rgba(245, 158, 11, 0.20), rgba(217, 119, 6, 0.10)); border: 1.5px solid rgba(217, 119, 6, 0.38); box-shadow: 0 3px 10px rgba(217, 119, 6, 0.12);">
+        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 1.02rem; font-weight: 800; color: #78350F;">
+          <span style="font-size: 1.18rem; color: #D97706;">★</span>
+          <span>{{ rinfo.display }}</span>
+        </span>
+        <span style="font-size: 0.78rem; font-weight: 700; color: #92400E; padding-left: 8px; border-left: 1px solid rgba(217, 119, 6, 0.28);">
+          {{ 'Campus Trust Score' if rinfo.display != 'New' else 'Fresh on Campus · Chat to earn ratings' }}
+        </span>
+      </div>
+      <div style="margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap;">
+        <span class="tag">{{ looking_options.get(profile.looking_for, profile.looking_for) }}</span>
+        {% if profile.gender %}
+          <span class="tag">
+            {{ profile.gender_custom if profile.gender == 'custom' and profile.gender_custom else profile.gender.replace('_', ' ')|title }}
+          </span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <a href="{{ url_for('profile.edit_profile') }}" class="btn">Customize Avatar & Profile</a>
+</div>
+
+<div class="card">
+  <h2 style="margin-top: 0;">About</h2>
+  <p style="color: var(--muted); line-height: 1.6;">
+    {{ profile.bio if profile.bio else "No bio yet. Add a short intro so people on campus know your vibe." }}
+  </p>
+  {% if profile.interests %}
+    <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+      {% for item in profile.interests.split(',') %}
+        {% if item.strip() %}
+          <span class="tag">#{{ item.strip() }}</span>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top: 0;">Your Campus Sathiions ({{ matches|length }})</h2>
+  {% if matches %}
+    <div style="display: grid; gap: 12px;">
+      {% for m in matches %}
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; border: 1px solid var(--border); border-radius: 12px;">
+          <div class="user-identity">
+            {% set target_profile = m %}
+            {% set avatar_size = 'avatar-svg-sm' %}
+            {% include '_avatar.html' %}
+            <div>
+              <strong>{{ m.username }}</strong>
+              <div style="font-size: 12px; color: var(--muted);">{{ looking_options.get(m.looking_for, m.looking_for) }}</div>
+            </div>
+          </div>
+          <span class="tag" style="background: #E8F5E9; color: #2E7D32;">Connected</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p style="color: var(--muted);">No connections yet. Head over to <a href="{{ url_for('main.explore') }}" style="color: var(--accent);">Explore</a> to meet people.</p>
+  {% endif %}
+</div>
+{% endblock %}

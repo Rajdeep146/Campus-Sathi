@@ -1,0 +1,683 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container" style="max-width: 1020px; margin: 1.75rem auto; padding: 0 1rem;">
+  {% if threads %}
+    <div class="cs-chat-shell {{ 'cs-mobile-thread-open' if (request.view_args.get('partner_id') or request.args.get('partner_id')) else 'cs-mobile-list-open' }}" style="display: grid; grid-template-columns: 280px 1fr; height: calc(100dvh - 135px); min-height: 460px; max-height: 740px; background: #FFFDFB; border: 1px solid rgba(31,26,23,0.08); border-radius: 22px; overflow: hidden;">
+      <aside class="cs-chat-sidebar" style="border-right: 1px solid rgba(31,26,23,0.08); display: flex; flex-direction: column; background: rgba(250,246,241,0.55); min-width: 0;">
+        <div class="cs-chat-sidebar-title" style="padding: 1.1rem 1.2rem; border-bottom: 1px solid rgba(31,26,23,0.07); font-weight: 700;">Campus Chats ({{ threads|length }})</div>
+        <div class="cs-chat-thread-list" style="overflow-y: auto; flex: 1; padding: 0.5rem;">
+          {% for t in threads %}
+            {% set p = t.partner %}
+            <a href="{{ url_for('chat.inbox', partner_id=p.id) }}"
+               class="cs-thread-item {{ 'active' if active_partner and active_partner.id == p.id else '' }}"
+               style="display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border-radius: 14px; text-decoration: none; color: inherit; margin-bottom: 0.25rem; background: {{ 'rgba(200,75,49,0.13)' if active_partner and active_partner.id == p.id else 'transparent' }};">
+              <div class="cs-thread-avatar" style="width: 42px; height: 42px; border-radius: 50%; overflow: hidden; flex-shrink: 0; position: relative;">
+                {% set target_profile = p %}
+                {% include "_avatar.html" %}
+              </div>
+              <div class="cs-thread-meta" style="min-width: 0; flex: 1;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.35rem;">
+                  <div class="cs-thread-name" style="font-weight: 700; font-size: 0.93rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ p.username }}</div>
+                  {% if t.unread > 0 %}
+                    <span class="cs-thread-unread" style="min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #C84B31; color: #FFFDFB; font-size: 0.7rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">{{ t.unread }}</span>
+                  {% endif %}
+                </div>
+                <div class="cs-thread-preview" style="font-size: 0.8rem; opacity: 0.68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  {% if t.last_msg %}
+                    {{ 'GIF' if t.last_msg.body.startswith('[GIF] ') else t.last_msg.body }}
+                  {% else %}
+                    Say hi to {{ p.username }}
+                  {% endif %}
+                </div>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </aside>
+
+      <section class="cs-chat-main" style="display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; overflow: hidden; position: relative;">
+        {% if active_partner %}
+          <div class="cs-chat-header" style="padding: 0.85rem 1.2rem; border-bottom: 1px solid rgba(31,26,23,0.08); display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-shrink: 0;">
+            <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0; flex: 1;">
+              <a href="{{ url_for('chat.inbox') }}" class="cs-mobile-back-btn" aria-label="Back to chats">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </a>
+              <div class="cs-header-avatar" style="width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex-shrink: 0;">
+                {% set target_profile = active_partner %}
+                {% include "_avatar.html" %}
+              </div>
+              <div style="min-width: 0; flex: 1;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span style="font-weight: 700; font-size: 0.96rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ active_partner.username }}</span>
+                  <span id="partnerAvgBadge" title="Weighted campus trust score (multiple ratings needed for top score)" style="display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:999px;background:rgba(217,119,6,0.15);color:#92400E;font-size:0.72rem;font-weight:700;">
+                    ★ {{ partner_rating.display }}
+                  </span>
+                </div>
+                <div class="cs-intent-sub" style="font-size: 0.76rem; opacity: 0.72; text-transform: capitalize; margin-top: 2px;">
+                  {{ (active_partner.looking_for or 'friendship').replace('_', ' ') }}
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+              <span class="cs-connected-pill" style="font-size: 0.74rem; background: rgba(46,125,50,0.11); color: #2E7D32; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px;">Connected</span>
+              <form method="POST" action="{{ url_for('chat.block_user', target_id=active_partner.id) }}" style="display:inline-flex;margin:0;">
+                <button type="submit"
+                  style="background:rgba(220,38,38,0.1);color:#B91C1C;border:1px solid rgba(220,38,38,0.22);border-radius:999px;padding:4px 10px;font-size:0.73rem;font-weight:700;cursor:pointer;">
+                  Block
+                </button>
+              </form>
+            </div>
+          </div>
+
+          
+          <div id="partnerRatingBox" class="cs-rating-strip {{ 'unrated' if not my_given_rating else 'rated' }}"
+               style="flex-shrink: 0; padding: 7px 14px; background: linear-gradient(90deg, rgba(245,158,11,0.13), rgba(217,93,57,0.09)); border-bottom: 1px solid rgba(217,119,6,0.24); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+              <span style="font-size: 0.95rem;">✨</span>
+              <span id="ratingPromptLabel" style="font-size: 0.8rem; font-weight: 700; color: #78350F;">
+                {% if my_given_rating %}
+                  You rated {{ active_partner.username }} {{ my_given_rating }}/5
+                {% else %}
+                  Rate your chat vibe with {{ active_partner.username }}:
+                {% endif %}
+              </span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span id="ratingMoodHint" style="font-size: 0.74rem; font-weight: 600; color: #B45309;"></span>
+              <div id="ratePartnerStars" data-partner-id="{{ active_partner.id }}" data-current="{{ my_given_rating }}"
+                   style="display: inline-flex; align-items: center; gap: 3px; background: rgba(255,253,251,0.85); padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(217,119,6,0.25); box-shadow: 0 2px 6px rgba(217,119,6,0.08);">
+                {% for s in [1, 2, 3, 4, 5] %}
+                <button type="button" class="star-btn" data-star="{{ s }}" aria-label="Rate {{ s }} stars"
+                  style="background:none;border:none;cursor:pointer;padding:1px 3px;font-size:1.35rem;line-height:1;color:{{ '#F59E0B' if s <= my_given_rating else '#D6D3D1' }};text-shadow:{{ '0 1px 4px rgba(245,158,11,0.35)' if s <= my_given_rating else 'none' }};transition:transform 0.14s ease, color 0.14s ease;">★</button>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <div id="msgStream" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem;">
+            {% for m in messages %}
+              {% set is_me = (m.sender_id == current_user.profile.id) %}
+              {% set is_gif = m.body.startswith('[GIF] https://') %}
+              <div data-msg-id="{{ m.id }}" style="display: flex; flex-direction: column; max-width: 78%; align-self: {{ 'flex-end' if is_me else 'flex-start' }}; align-items: {{ 'flex-end' if is_me else 'flex-start' }};">
+                {% if is_gif %}
+                  <img src="{{ m.body[6:] }}" alt="GIF" loading="lazy" style="max-width: 210px; max-height: 185px; border-radius: 16px; display: block; border: 1px solid rgba(31,26,23,0.08);">
+                {% else %}
+                  <div class="wa-bubble" data-raw="{{ m.body }}" style="padding: 0.6rem 0.9rem; border-radius: 18px; font-size: 0.94rem; line-height: 1.4; word-break: break-word; background: {{ '#C84B31' if is_me else 'rgba(31,26,23,0.07)' }}; color: {{ '#FFFDFB' if is_me else '#1F1A17' }};">{{ m.body }}</div>
+                {% endif %}
+                <div style="font-size: 0.7rem; opacity: 0.6; margin-top: 0.18rem;">{{ m.created_at.strftime('%I:%M %p').lstrip('0') }}</div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div id="shortcodePopup" style="display: none; border-top: 1px solid rgba(31,26,23,0.09); background: #FFFDFB; padding: 0.4rem 0.75rem; gap: 0.4rem; overflow-x: auto; white-space: nowrap;"></div>
+
+          <div id="mediaDrawer" style="display: none; flex-shrink: 0; border-top: 1px solid rgba(31,26,23,0.09); background: #FAF6F1; padding: 0.6rem 0.85rem; max-height: 225px; flex-direction: column; gap: 0.5rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+              <div style="display: flex; gap: 0.4rem;">
+                <button type="button" id="tabEmoji" style="border: none; padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; background: #C84B31; color: #FFFDFB;">😊 Emojis</button>
+                <button type="button" id="tabGif" style="border: none; padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; background: rgba(31,26,23,0.08); color: #1F1A17;">GIFs</button>
+              </div>
+              <span class="cs-drawer-hint" style="font-size: 0.72rem; opacity: 0.6;">Type <code>:fire:</code> or <code>*bold*</code></span>
+              <button type="button" id="closeDrawer" style="border: none; background: transparent; font-size: 1.1rem; cursor: pointer; opacity: 0.65;">✕</button>
+            </div>
+
+            <div id="emojiPane" style="display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto;">
+              <input type="text" id="emojiSearchInput" placeholder="Search emojis..." style="width: 100%; padding: 0.38rem 0.7rem; border-radius: 10px; border: 1px solid rgba(31,26,23,0.14); font-size: 0.84rem; background: #FFFDFB;">
+              <div id="emojiCats" style="display: flex; gap: 0.35rem; flex-wrap: wrap;"></div>
+              <div id="emojiGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 0.2rem; overflow-y: auto; max-height: 115px;"></div>
+            </div>
+
+            <div id="gifPane" style="display: none; flex-direction: column; gap: 0.45rem; overflow-y: auto;">
+              <input type="text" id="gifSearchInput" placeholder="Search GIFs..." style="width: 100%; padding: 0.38rem 0.7rem; border-radius: 10px; border: 1px solid rgba(31,26,23,0.14); font-size: 0.84rem; background: #FFFDFB;">
+              <div id="gifGrid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; overflow-y: auto; max-height: 125px;"></div>
+            </div>
+          </div>
+
+          <form id="chatForm" style="flex-shrink: 0; position: relative; z-index: 5; padding: 0.65rem 0.85rem; border-top: 1px solid rgba(31,26,23,0.08); display: flex; align-items: center; gap: 0.45rem; background: #FFFDFB;">
+            <button type="button" id="btnToggleEmoji" title="Emojis" style="border: 1px solid rgba(31,26,23,0.12); background: #FAF6F1; border-radius: 12px; width: 38px; height: 38px; font-size: 1.15rem; cursor: pointer; flex-shrink: 0;">😊</button>
+            <button type="button" id="btnToggleGif" title="GIF" style="border: 1px solid rgba(31,26,23,0.12); background: #FAF6F1; border-radius: 12px; height: 38px; padding: 0 0.55rem; font-size: 0.75rem; font-weight: 800; cursor: pointer; flex-shrink: 0; color: #1F1A17;">GIF</button>
+            <input type="text" id="chatInput" class="form-control" maxlength="1000" placeholder="Message..." autocomplete="off" required style="flex: 1; min-width: 0; height: 38px; padding: 0 0.75rem; border-radius: 12px;">
+            <button type="submit" class="btn btn-primary" style="height: 38px; padding: 0 0.9rem; border-radius: 12px; flex-shrink: 0; font-weight: 700;">Send</button>
+          </form>
+        {% endif %}
+      </section>
+    </div>
+  {% else %}
+    <div class="card" style="padding: 2.5rem; text-align: center; max-width: 520px; margin: 2rem auto;">
+      <h2 style="margin-top: 0;">No Active Chats Yet</h2>
+      <p style="opacity: 0.78; margin-bottom: 1.5rem;">Chat unlocks once someone accepts your connect request (or you accept theirs).</p>
+      <a href="{{ url_for('matches.view_matches') }}" class="btn btn-primary">Browse Matches</a>
+    </div>
+  {% endif %}
+</div>
+
+{% if active_partner %}
+<script>
+(function() {
+  const meId = {{ current_user.profile.id }};
+  const sendUrl = "{{ url_for('chat.send_message', partner_id=active_partner.id) }}";
+  const pollUrl = "{{ url_for('chat.poll_messages', partner_id=active_partner.id) }}";
+  const gifUrl = "/chat/gifs";
+  const stream = document.getElementById('msgStream');
+  const form = document.getElementById('chatForm');
+  const input = document.getElementById('chatInput');
+  const popup = document.getElementById('shortcodePopup');
+  let lastId = 0;
+
+  const SHORTCODES = {
+    ':smile:': '😄', ':grin:': '😁', ':joy:': '😂', ':rofl:': '🤣', ':blush:': '😊',
+    ':wink:': '😉', ':heart_eyes:': '😍', ':love:': '🥰', ':kiss:': '😘', ':yum:': '😋',
+    ':tongue:': '😜', ':cool:': '😎', ':party:': '🥳', ':smirk:': '😏', ':sad:': '😔',
+    ':pleading:': '🥺', ':cry:': '😭', ':sob:': '😭', ':angry:': '😠', ':mindblown:': '🤯',
+    ':shock:': '😱', ':hug:': '🤗', ':think:': '🤔', ':shh:': '🤫', ':sleep:': '😴',
+    ':heart:': '❤️', ':pink_heart:': '🩷', ':broken_heart:': '💔', ':two_hearts:': '💕',
+    ':sparkling_heart:': '💖', ':rose:': '🌹', ':sparkles:': '✨', ':fire:': '🔥',
+    ':100:': '💯', ':star:': '⭐', ':moon:': '🌙', ':wave:': '👋', ':ok:': '👌',
+    ':peace:': '✌️', ':thumbsup:': '👍', ':+1:': '👍', ':thumbsdown:': '👎',
+    ':clap:': '👏', ':pray:': '🙏', ':thanks:': '🙏', ':muscle:': '💪',
+    ':handshake:': '🤝', ':eyes:': '👀', ':coffee:': '☕', ':chai:': '🍵',
+    ':boba:': '🧋', ':pizza:': '🍕', ':study:': '📚', ':music:': '🎵', ':tada:': '🎉'
+  };
+
+  const EMOTICONS = [
+    [/(^|\s)<3(?=\s|$)/g, '$1❤️'],
+    [/(^|\s):\)(?=\s|$)/g, '$1😊'],
+    [/(^|\s):D(?=\s|$)/g, '$1😄'],
+    [/(^|\s);\)(?=\s|$)/g, '$1😉'],
+    [/(^|\s):\((?=\s|$)/g, '$1😔']
+  ];
+
+  function expandKeywords(text) {
+    let out = text.replace(/:[a-z0-9_+-]+:/gi, m => SHORTCODES[m.toLowerCase()] || m);
+    EMOTICONS.forEach(([rx, rep]) => { out = out.replace(rx, rep); });
+    return out;
+  }
+
+  function renderWhatsAppText(el, rawText) {
+    el.textContent = '';
+    const tokenRx = /(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~|`[^`\n]+`)/g;
+    let lastIdx = 0, match;
+    while ((match = tokenRx.exec(rawText)) !== null) {
+      if (match.index > lastIdx) el.appendChild(document.createTextNode(rawText.slice(lastIdx, match.index)));
+      const tok = match[0], inner = tok.slice(1, -1);
+      let node;
+      if (tok.startsWith('*')) node = document.createElement('strong');
+      else if (tok.startsWith('_')) node = document.createElement('em');
+      else if (tok.startsWith('~')) node = document.createElement('s');
+      else { node = document.createElement('code'); node.style.cssText = 'background:rgba(0,0,0,0.12);padding:0.1rem 0.35rem;border-radius:5px;font-size:0.88em;'; }
+      node.textContent = inner;
+      el.appendChild(node);
+      lastIdx = match.index + tok.length;
+    }
+    if (lastIdx < rawText.length) el.appendChild(document.createTextNode(rawText.slice(lastIdx)));
+  }
+
+  document.querySelectorAll('[data-msg-id]').forEach(el => {
+    lastId = Math.max(lastId, parseInt(el.dataset.msgId, 10));
+    const bubble = el.querySelector('.wa-bubble');
+    if (bubble) renderWhatsAppText(bubble, bubble.dataset.raw || bubble.textContent);
+  });
+  stream.scrollTop = stream.scrollHeight;
+
+  function appendMsg(msg) {
+    if (document.querySelector(`[data-msg-id="${msg.id}"]`)) return;
+    const isMe = msg.sender_id === meId;
+    const row = document.createElement('div');
+    row.dataset.msgId = msg.id;
+    row.style.cssText = `display:flex;flex-direction:column;max-width:72%;align-self:${isMe ? 'flex-end' : 'flex-start'};align-items:${isMe ? 'flex-end' : 'flex-start'};`;
+    if (msg.body.startsWith('[GIF] https://')) {
+      const img = document.createElement('img');
+      img.src = msg.body.slice(6);
+      img.alt = 'GIF';
+      img.style.cssText = 'max-width:230px;max-height:200px;border-radius:16px;display:block;border:1px solid rgba(31,26,23,0.08);';
+      row.appendChild(img);
+    } else {
+      const bubble = document.createElement('div');
+      bubble.style.cssText = `padding:0.65rem 0.95rem;border-radius:18px;font-size:0.96rem;line-height:1.42;word-break:break-word;background:${isMe ? '#C84B31' : 'rgba(31,26,23,0.07)'};color:${isMe ? '#FFFDFB' : '#1F1A17'};`;
+      renderWhatsAppText(bubble, msg.body);
+      row.appendChild(bubble);
+    }
+    const ts = document.createElement('div');
+    ts.style.cssText = 'font-size:0.72rem;opacity:0.6;margin-top:0.2rem;';
+    ts.textContent = msg.time;
+    row.appendChild(ts);
+    stream.appendChild(row);
+    lastId = Math.max(lastId, msg.id);
+    stream.scrollTop = stream.scrollHeight;
+  }
+
+  let currentMatches = [];
+  function updateShortcodePopup() {
+    const pos = input.selectionStart ?? input.value.length;
+    const before = input.value.slice(0, pos);
+    const m = before.match(/(?:^|\s)(:[a-z0-9_+-]{1,20})$/i);
+    if (!m) { popup.style.display = 'none'; currentMatches = []; return; }
+    const query = m[1].toLowerCase();
+    currentMatches = Object.entries(SHORTCODES).filter(([c]) => c.startsWith(query)).slice(0, 8);
+    if (!currentMatches.length) { popup.style.display = 'none'; return; }
+    popup.innerHTML = '';
+    currentMatches.forEach(([code, emoji]) => {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.style.cssText = 'border:1px solid rgba(31,26,23,0.12);background:#FAF6F1;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.84rem;cursor:pointer;display:inline-flex;align-items:center;gap:0.35rem;flex-shrink:0;';
+      pill.textContent = `${emoji} ${code}`;
+      pill.onclick = () => acceptShortcode(code, emoji);
+      popup.appendChild(pill);
+    });
+    popup.style.display = 'flex';
+  }
+
+  function acceptShortcode(code, emoji) {
+    const pos = input.selectionStart ?? input.value.length;
+    const before = input.value.slice(0, pos);
+    const after = input.value.slice(pos);
+    const replaced = before.replace(/:[a-z0-9_+-]{1,20}$/i, emoji + ' ');
+    input.value = replaced + after;
+    input.focus();
+    input.setSelectionRange(replaced.length, replaced.length);
+    popup.style.display = 'none';
+    currentMatches = [];
+  }
+
+  input.addEventListener('input', updateShortcodePopup);
+  input.addEventListener('keydown', (e) => {
+    if (popup.style.display === 'flex' && currentMatches.length > 0 && (e.key === 'Tab' || e.key === 'Enter')) {
+      e.preventDefault();
+      acceptShortcode(currentMatches[0][0], currentMatches[0][1]);
+    }
+  });
+
+  async function sendPayload(rawText) {
+    const text = expandKeywords(rawText);
+    const res = await fetch(sendUrl, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({body: text})
+    });
+    const data = await res.json();
+    if (data.ok) appendMsg(data.message);
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    popup.style.display = 'none';
+    await sendPayload(text);
+  });
+
+  const EMOJI_SETS = {
+    'Smileys': ['😀','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','😉','😌','😍','🥰','😘','😋','😛','😜','🤪','😎','🥳','😏','😔','🥺','😭','😠','🤯','😱','🤗','🤔','🤫','😴'],
+    'Hearts': ['❤️','🧡','💛','💚','💙','💜','🩷','🖤','🤍','💔','💕','💞','💓','💗','💖','💘','💝','💌','💋','🫶','🌹','✨'],
+    'Gestures': ['👋','👌','✌️','🤞','🤟','🤙','👍','👎','👏','🙌','🤝','🙏','💪','👀'],
+    'Campus': ['☕','🍵','🧋','🍕','🍔','🍜','📚','💻','🎧','🎵','🎮','🏀','🎬','📸','🌙','⭐','🔥','💯','🎉','🚀']
+  };
+
+  const drawer = document.getElementById('mediaDrawer');
+  const emojiPane = document.getElementById('emojiPane');
+  const gifPane = document.getElementById('gifPane');
+  const tabEmoji = document.getElementById('tabEmoji');
+  const tabGif = document.getElementById('tabGif');
+  const emojiCats = document.getElementById('emojiCats');
+  const emojiGrid = document.getElementById('emojiGrid');
+  const emojiSearchInput = document.getElementById('emojiSearchInput');
+  const gifGrid = document.getElementById('gifGrid');
+  const gifSearchInput = document.getElementById('gifSearchInput');
+  let activeCat = 'Smileys', gifLoaded = false;
+
+  function renderEmojiButtons(list) {
+    emojiGrid.innerHTML = '';
+    list.forEach(em => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = em;
+      btn.style.cssText = 'border:none;background:transparent;font-size:1.35rem;padding:0.25rem;border-radius:8px;cursor:pointer;';
+      btn.onclick = () => {
+        const s = input.selectionStart ?? input.value.length;
+        const e = input.selectionEnd ?? input.value.length;
+        input.value = input.value.slice(0, s) + em + input.value.slice(e);
+        input.focus();
+        input.setSelectionRange(s + em.length, s + em.length);
+      };
+      emojiGrid.appendChild(btn);
+    });
+  }
+
+  function renderEmojis(cat) {
+    activeCat = cat;
+    emojiCats.innerHTML = '';
+    Object.keys(EMOJI_SETS).forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = c;
+      b.style.cssText = `border:none;padding:0.22rem 0.6rem;border-radius:8px;font-size:0.75rem;font-weight:600;cursor:pointer;background:${c === cat ? 'rgba(200,75,49,0.16)' : 'transparent'};color:${c === cat ? '#C84B31' : '#1F1A17'};`;
+      b.onclick = () => { emojiSearchInput.value = ''; renderEmojis(c); };
+      emojiCats.appendChild(b);
+    });
+    renderEmojiButtons(EMOJI_SETS[cat]);
+  }
+
+  emojiSearchInput.addEventListener('input', () => {
+    const q = emojiSearchInput.value.trim().toLowerCase();
+    if (!q) { renderEmojis(activeCat); return; }
+    const matched = Object.entries(SHORTCODES).filter(([code]) => code.includes(q)).map(([, em]) => em);
+    renderEmojiButtons([...new Set(matched)]);
+  });
+
+  const FALLBACK_GIFS = [
+    {title: 'Hey', url: 'https://media.tenor.com/2roX3uxz_68AAAAM/cat-space.gif'},
+    {title: 'Heart', url: 'https://media.tenor.com/fTTVgygGDh8AAAAM/kitty-cat-sandwich.gif'},
+    {title: 'Coffee', url: 'https://media.tenor.com/8C0_k5xL4YAAAAAM/cat-typing.gif'},
+    {title: 'Laugh', url: 'https://media.tenor.com/9X4bM4xY8Y0AAAAM/dog-smile.gif'},
+    {title: 'High Five', url: 'https://media.tenor.com/4g2Q8kL9p1AAAAAM/high-five-cat.gif'},
+    {title: 'Vibe', url: 'https://media.tenor.com/7p3M2nQ5r2EAAAAM/vibing-cat.gif'}
+  ];
+
+  async function loadGifs(query = '') {
+    gifGrid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:1rem;font-size:0.82rem;opacity:0.65;">Loading GIFs...</div>';
+    let list = FALLBACK_GIFS;
+    try {
+      const res = await fetch(`${gifUrl}?q=${encodeURIComponent(query)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.gifs && data.gifs.length) list = data.gifs;
+      }
+    } catch (e) {}
+    gifGrid.innerHTML = '';
+    list.forEach(g => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.style.cssText = 'border:none;padding:0;border-radius:10px;overflow:hidden;cursor:pointer;background:#EAE3DA;height:74px;';
+      item.innerHTML = `<img src="${g.url}" alt="${g.title}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+      item.onclick = async () => { drawer.style.display = 'none'; await sendPayload(`[GIF] ${g.url}`); };
+      gifGrid.appendChild(item);
+    });
+  }
+
+  function openMode(mode) {
+    drawer.style.display = 'flex';
+    if (mode === 'emoji') {
+      emojiPane.style.display = 'flex'; gifPane.style.display = 'none';
+      tabEmoji.style.background = '#C84B31'; tabEmoji.style.color = '#FFFDFB';
+      tabGif.style.background = 'rgba(31,26,23,0.08)'; tabGif.style.color = '#1F1A17';
+      renderEmojis(activeCat);
+    } else {
+      emojiPane.style.display = 'none'; gifPane.style.display = 'flex';
+      tabGif.style.background = '#C84B31'; tabGif.style.color = '#FFFDFB';
+      tabEmoji.style.background = 'rgba(31,26,23,0.08)'; tabEmoji.style.color = '#1F1A17';
+      if (!gifLoaded) { gifLoaded = true; loadGifs(); }
+      gifSearchInput.focus();
+    }
+  }
+
+  document.getElementById('btnToggleEmoji').onclick = () => (drawer.style.display === 'flex' && emojiPane.style.display === 'flex') ? (drawer.style.display = 'none') : openMode('emoji');
+  document.getElementById('btnToggleGif').onclick = () => (drawer.style.display === 'flex' && gifPane.style.display === 'flex') ? (drawer.style.display = 'none') : openMode('gif');
+  tabEmoji.onclick = () => openMode('emoji');
+  tabGif.onclick = () => openMode('gif');
+  document.getElementById('closeDrawer').onclick = () => { drawer.style.display = 'none'; };
+
+  let gifTimer;
+  gifSearchInput.addEventListener('input', () => { clearTimeout(gifTimer); gifTimer = setTimeout(() => loadGifs(gifSearchInput.value.trim()), 320); });
+
+  setInterval(async () => {
+    if (document.hidden) return;
+    const res = await fetch(`${pollUrl}?after_id=${lastId}`);
+    if (res.ok) { const data = await res.json(); (data.messages || []).forEach(appendMsg); }
+  }, 2500);
+})();
+</script>
+{% endif %}
+
+<script>
+(function() {
+  const box = document.getElementById('ratePartnerStars');
+  if (!box) return;
+  const partnerId = box.dataset.partnerId;
+  let current = parseInt(box.dataset.current || '0', 10);
+  const buttons = box.querySelectorAll('.star-btn');
+  const avgBadge = document.getElementById('partnerAvgBadge');
+
+  const MOODS = {
+    1: 'Not a match',
+    2: 'Okay',
+    3: 'Chill vibe',
+    4: 'Great vibe',
+    5: 'Top campus vibe!'
+  };
+  const promptLabel = document.getElementById('ratingPromptLabel');
+  const moodHint = document.getElementById('ratingMoodHint');
+  const stripBox = document.getElementById('partnerRatingBox');
+
+  function paint(val, previewing) {
+    buttons.forEach(btn => {
+      const s = parseInt(btn.dataset.star, 10);
+      const active = s <= val;
+      btn.style.color = active ? '#F59E0B' : '#D6D3D1';
+      btn.style.textShadow = active ? '0 1px 5px rgba(245,158,11,0.4)' : 'none';
+      btn.style.transform = (previewing && s === val) ? 'scale(1.22)' : 'scale(1)';
+    });
+    if (moodHint) {
+      moodHint.textContent = val > 0 ? (MOODS[val] || '') : '';
+    }
+  }
+
+  buttons.forEach(btn => {
+    const s = parseInt(btn.dataset.star, 10);
+    btn.addEventListener('mouseenter', () => paint(s));
+    btn.addEventListener('mouseleave', () => paint(current));
+    btn.addEventListener('click', async () => {
+      try {
+        const res = await fetch(`/rate/${partnerId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stars: s })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          current = data.my_stars;
+          paint(current, false);
+          if (avgBadge && data.rating) {
+            avgBadge.textContent = `★ ${data.rating.display}`;
+          }
+        }
+      } catch (e) {}
+    });
+  });
+})();
+</script>
+
+
+<style id="campus-sathi-mobile-chat">
+  @media (max-width: 768px) {
+    /* Stack thread sidebar and active chat cleanly on phones */
+    .chat-shell, .chat-layout, .chat-container {
+      display: flex !important;
+      flex-direction: column !important;
+      height: auto !important;
+      min-height: calc(100dvh - 76px) !important;
+    }
+    .chat-sidebar, .threads-list {
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: 150px !important;
+      overflow-y: auto !important;
+      border-right: none !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+    }
+    .chat-main, .chat-thread {
+      width: 100% !important;
+      min-height: 62dvh !important;
+    }
+    /* Keep star rating + Block pill neatly wrapped on narrow headers */
+    #partnerRatingBox {
+      gap: 6px !important;
+    }
+    /* Ensure emoji/GIF drawer fits phone width */
+    #emojiDrawer, #gifDrawer, .picker-drawer {
+      max-width: 100% !important;
+      left: 0 !important;
+      right: 0 !important;
+    }
+  }
+</style>
+
+
+<style id="cs-chat-mobile-fit">
+  .cs-mobile-back-btn {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    main.container > .container {
+      margin: 0 !important;
+      padding: 0 !important;
+      max-width: 100% !important;
+    }
+
+    .cs-chat-shell {
+      display: flex !important;
+      flex-direction: column !important;
+      height: calc(100dvh - 122px - env(safe-area-inset-bottom, 0px)) !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      border-radius: 16px !important;
+      width: 100% !important;
+    }
+
+    /* STEP 1: No partner_id selected -> show full-screen vertical Campus Chats list */
+    .cs-chat-shell.cs-mobile-list-open .cs-chat-main {
+      display: none !important;
+    }
+
+    .cs-chat-shell.cs-mobile-list-open .cs-chat-sidebar {
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      height: 100% !important;
+      border-right: none !important;
+      background: #FFFDFB !important;
+    }
+
+    .cs-chat-shell.cs-mobile-list-open .cs-chat-sidebar-title {
+      display: block !important;
+      padding: 12px 14px !important;
+      font-size: 1rem !important;
+    }
+
+    .cs-chat-shell.cs-mobile-list-open .cs-chat-thread-list {
+      display: flex !important;
+      flex-direction: column !important;
+      overflow-y: auto !important;
+      padding: 8px !important;
+      gap: 6px !important;
+    }
+
+    .cs-chat-shell.cs-mobile-list-open .cs-thread-item {
+      display: flex !important;
+      align-items: center !important;
+      width: 100% !important;
+      padding: 10px 12px !important;
+      border-radius: 14px !important;
+      border: 1px solid rgba(31,26,23,0.07) !important;
+      background: rgba(250,246,241,0.6) !important;
+    }
+
+    .cs-chat-shell.cs-mobile-list-open .cs-thread-preview {
+      display: block !important;
+    }
+
+    /* STEP 2: Partner tapped (?partner_id=X) -> hide list, open full-screen conversation */
+    .cs-chat-shell.cs-mobile-thread-open .cs-chat-sidebar {
+      display: none !important;
+    }
+
+    .cs-chat-shell.cs-mobile-thread-open .cs-chat-main {
+      display: flex !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .cs-mobile-back-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 32px !important;
+      height: 32px !important;
+      border-radius: 999px !important;
+      background: rgba(31,26,23,0.06) !important;
+      color: var(--text, #1B1A19) !important;
+      text-decoration: none !important;
+      flex-shrink: 0 !important;
+    }
+
+    .cs-chat-header {
+      padding: 8px 10px !important;
+    }
+
+    .cs-header-avatar {
+      width: 34px !important;
+      height: 34px !important;
+    }
+
+    .cs-connected-pill,
+    .cs-intent-sub,
+    .cs-drawer-hint {
+      display: none !important;
+    }
+
+    #msgStream {
+      padding: 10px !important;
+      gap: 0.5rem !important;
+    }
+
+    #chatForm {
+      padding: 6px 8px !important;
+      gap: 5px !important;
+    }
+  }
+</style>
+
+
+<style id="cs-rating-visibility-css">
+  @keyframes csRatingGlow {
+    0%, 100% { box-shadow: inset 0 0 0 0 rgba(245, 158, 11, 0); }
+    50% { box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.16); }
+  }
+  .cs-rating-strip.unrated {
+    animation: csRatingGlow 2.8s ease-in-out infinite;
+  }
+  @media (max-width: 768px) {
+    .cs-rating-strip {
+      padding: 5px 10px !important;
+      gap: 6px !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+    }
+    .cs-rating-strip > div:first-child span:first-child {
+      font-size: 0.85rem !important;
+    }
+    #ratingPromptLabel {
+      font-size: 0.72rem !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 44vw !important;
+    }
+    #ratingMoodHint {
+      display: none !important;
+    }
+    #ratePartnerStars {
+      padding: 1px 6px !important;
+      gap: 2px !important;
+      flex-shrink: 0 !important;
+    }
+    #ratePartnerStars .star-btn {
+      font-size: 1.18rem !important;
+      padding: 1px 2px !important;
+    }
+  }
+</style>
+
+{% endblock %}

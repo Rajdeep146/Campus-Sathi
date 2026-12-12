@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block content %}
+{% set blocked_list = get_my_blocked_profiles() %}
+{% set is_blocked_tab = (request.args.get("tab") == "blocked") %}
+<div class="container" style="max-width: 1060px; margin: 2rem auto; padding: 0 1rem;">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem;">
+    <div>
+      <h1 style="margin: 0; font-size: 1.75rem;">Explore Campus</h1>
+      <p style="margin: 0.25rem 0 0; opacity: 0.72;">Discover anonymous profiles around campus and send a connect request.</p>
+    </div>
+    <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+      {% for key, label in [('', 'All'), ('library_partner', 'Library Partner'), ('event_partner', 'Event Partner'), ('restaurant_date', 'One-Time Restaurant Date'), ('dating', 'Dating'), ('friendship', 'Friendship')] %}
+        <a href="{{ url_for('main.explore', intent=key) if key else url_for('main.explore') }}"
+           class="btn {{ 'btn-primary' if intent_filter == key else 'btn-outline' }}"
+           style="padding: 0.4rem 0.9rem; font-size: 0.85rem; border-radius: 999px;">
+          {{ label }}
+        </a>
+      {% endfor %}
+    <a href="{{ url_for(request.endpoint, tab='blocked') }}"
+       style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;text-decoration:none;font-size:0.84rem;font-weight:700;transition:all 0.15s;{{ 'background:#B91C1C;color:#FFFDFB;' if is_blocked_tab else 'background:rgba(185,28,28,0.08);color:#991B1B;border:1px solid rgba(185,28,28,0.18);' }}">
+      Blocked Users
+      {% if blocked_list|length > 0 %}
+        <span style="padding:1px 7px;border-radius:999px;font-size:0.72rem;background:{{ 'rgba(255,255,255,0.22)' if is_blocked_tab else 'rgba(185,28,28,0.14)' }};">{{ blocked_list|length }}</span>
+      {% endif %}
+    </a>
+    </div>
+  </div>
+
+  {% if is_blocked_tab %}
+  <div class="glass-card" style="padding: 1.5rem; border-radius: 22px; margin-top: 1rem;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
+      <div>
+        <h3 style="margin:0;font-size:1.1rem;">Blocked Users</h3>
+        <p style="margin:4px 0 0;font-size:0.84rem;opacity:0.72;">
+          Blocked people are hidden from your Explore feed, Matches, and Chats. Unblock them anytime to restore visibility.
+        </p>
+      </div>
+    </div>
+
+    {% if blocked_list %}
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;">
+        {% for bp in blocked_list %}
+          <div class="glass-card" style="padding:1rem 1.15rem;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;background:rgba(255,255,255,0.55);">
+            <div style="min-width:0;">
+              <div style="font-weight:700;font-size:0.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ bp.username }}</div>
+              <div style="font-size:0.78rem;opacity:0.68;text-transform:capitalize;">
+                {{ (bp.looking_for or 'friendship').replace('_', ' ') }}{% if bp.gender %} · {{ bp.gender }}{% endif %}
+              </div>
+            </div>
+            <form method="POST" action="{{ url_for('chat.unblock_user', target_id=bp.id) }}" style="margin:0;flex-shrink:0;">
+              <button type="submit"
+                style="background:rgba(22,163,74,0.12);color:#15803D;border:1px solid rgba(22,163,74,0.3);border-radius:999px;padding:6px 14px;font-size:0.8rem;font-weight:700;cursor:pointer;">
+                Unblock
+              </button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="padding:2rem 1rem;text-align:center;opacity:0.68;font-size:0.9rem;">
+        You haven't blocked anyone yet.
+      </div>
+    {% endif %}
+  </div>
+{% else %}
+{% if profiles %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); gap: 1.25rem;">
+      {% for p in profiles %}
+        {% set st = status_map.get(p.id) %}
+        <div class="card" style="padding: 1.35rem; display: flex; flex-direction: column; justify-content: space-between; border-radius: 20px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 0.9rem; margin-bottom: 0.9rem;">
+              <div style="width: 58px; height: 58px; border-radius: 50%; overflow: hidden; flex-shrink: 0;">
+                {% set target_profile = p %}
+                {% include "_avatar.html" %}
+              </div>
+              <div style="min-width: 0;">
+                <div style="font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ p.username }}</div>
+{% set rinfo = get_rating(p.id) %}
+<div class="cs-trust-row" style="margin: 4px 0 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+  <span class="rating-pill cs-trust-badge {{ 'is-rated' if rinfo.display != 'New' else 'is-new' }}"
+        title="Weighted campus trust score (multiple ratings needed for top score)"
+        style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; line-height: 1.2;">
+    <span style="font-size: 0.92rem; color: #D97706;">★</span>
+    <span>{{ rinfo.display }}</span>
+    <span style="font-weight: 600; font-size: 0.71rem; opacity: 0.82;">
+      {{ 'Campus Trust' if rinfo.display != 'New' else 'New on Campus' }}
+    </span>
+  </span>
+</div>
+                <div style="font-size: 0.8rem; opacity: 0.7; text-transform: capitalize;">
+                  {{ (p.looking_for or 'friendship').replace('_', ' ') }}{% if p.gender %} · {{ p.gender }}{% endif %}
+                </div>
+              </div>
+            </div>
+
+            <p style="font-size: 0.92rem; line-height: 1.48; opacity: 0.88; margin: 0 0 0.9rem;">
+              {{ p.bio or "Just exploring campus connections." }}
+            </p>
+
+            {% if p.interests %}
+              <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.1rem;">
+                {% for tag in p.interests.split(',') if tag.strip() %}
+                  <span style="font-size: 0.76rem; padding: 0.24rem 0.65rem; border-radius: 999px; background: rgba(200,75,49,0.09); color: #A63A24; font-weight: 600;">
+                    {{ tag.strip() }}
+                  </span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div>
+            {% if st == 'accepted' %}
+              <a href="{{ url_for('chat.inbox', partner_id=p.id) }}" class="btn btn-primary" style="width: 100%; text-align: center;">Message</a>
+            {% elif st == 'sent' %}
+              <button type="button" class="btn btn-outline" style="width: 100%; opacity: 0.7;" disabled>Request Sent</button>
+            {% elif st == 'incoming' %}
+              <a href="{{ url_for('main.requests_page') }}" class="btn btn-primary" style="width: 100%; text-align: center;">Respond to Request</a>
+            {% else %}
+              <form method="POST" action="{{ url_for('main.send_request', target_id=p.id) }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Connect</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="padding: 2.5rem; text-align: center; max-width: 500px; margin: 2rem auto;">
+      <h3 style="margin-top: 0;">No Profiles Found</h3>
+      <p style="opacity: 0.75;">Try switching filters or check back as more students join Campus Sathi.</p>
+    </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<style id="campus-sathi-mobile-explore">
+  @media (max-width: 640px) {
+    /* Prevent long filter pills (like One-Time Restaurant Date + Blocked Users) from awkward multi-line stacking */
+    .filter-bar, .intent-filters {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      gap: 8px !important;
+      padding-bottom: 6px !important;
+    }
+    .filter-bar a, .intent-filters a {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+  }
+</style>
+
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container" style="max-width: 960px; margin: 2rem auto;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem;">
+    <div>
+      <h2 style="margin: 0; font-size: 1.75rem;">Top Campus Matches</h2>
+      <p style="margin: 0.35rem 0 0; opacity: 0.75;">
+        Ranked automatically from shared interests, bio keywords, and what you're looking for.
+      </p>
+    </div>
+    <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-secondary">Tune My Bio &amp; Interests</a>
+  </div>
+
+  {% if not has_profile_signals %}
+    <div class="card" style="padding: 2rem; border-radius: 18px; text-align: center; margin-bottom: 1.5rem;">
+      <h3 style="margin-top: 0;">Add a bio or interests to unlock better matches</h3>
+      <p style="opacity: 0.78; max-width: 520px; margin: 0.5rem auto 1.25rem;">
+        Your profile bio and interest tags are currently empty. Add a few hobbies, music tastes, or courses so Campus Sathi can pair you with people on your wavelength.
+      </p>
+      <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary">Update Profile Now</a>
+    </div>
+  {% endif %}
+
+  {% if matches %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.25rem;">
+      {% for item in matches %}
+        {% set p = item.profile %}
+        <div class="card" style="padding: 1.4rem; border-radius: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+          <div>
+            <!-- Header: Avatar + Username + Match Score Badge -->
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.9rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+                <div style="width: 54px; height: 54px; flex-shrink: 0; border-radius: 50%; overflow: hidden;">
+                  {% set target_profile = p %}
+                  {% include "_avatar.html" %}
+                </div>
+                <div style="min-width: 0;">
+                  <div style="font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    {{ p.username }}
+                  </div>
+{% set rinfo = get_rating(p.id) %}
+<div class="cs-trust-row" style="margin: 4px 0 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+  <span class="rating-pill cs-trust-badge {{ 'is-rated' if rinfo.display != 'New' else 'is-new' }}"
+        title="Weighted campus trust score (multiple ratings needed for top score)"
+        style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; line-height: 1.2;">
+    <span style="font-size: 0.92rem; color: #D97706;">★</span>
+    <span>{{ rinfo.display }}</span>
+    <span style="font-weight: 600; font-size: 0.71rem; opacity: 0.82;">
+      {{ 'Campus Trust' if rinfo.display != 'New' else 'New on Campus' }}
+    </span>
+  </span>
+</div>
+                  <div style="font-size: 0.82rem; opacity: 0.72; text-transform: capitalize;">
+                    {{ (p.looking_for or 'friendship').replace('_', ' ') }}
+                    {% if p.gender %}
+                      &bull; {{ p.gender_custom if p.gender == 'self-describe' and p.gender_custom else p.gender }}
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              <span style="background: rgba(200, 75, 49, 0.12); color: #C84B31; font-weight: 700; font-size: 0.85rem; padding: 0.35rem 0.65rem; border-radius: 999px; white-space: nowrap;">
+                {{ item.score }}% Match
+              </span>
+            </div>
+
+            <!-- Bio -->
+            {% if p.bio %}
+              <p style="font-size: 0.93rem; line-height: 1.45; margin: 0 0 0.85rem; opacity: 0.9;">
+                "{{ p.bio }}"
+              </p>
+            {% endif %}
+
+            <!-- Why You Matched Pills -->
+            <div style="background: rgba(0, 0, 0, 0.03); padding: 0.75rem; border-radius: 12px; font-size: 0.82rem;">
+              <div style="font-weight: 600; margin-bottom: 0.45rem; opacity: 0.8;">Why you matched:</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+                {% for tag in item.shared_interests %}
+                  <span style="background: #C84B31; color: #FFF8F3; padding: 0.2rem 0.55rem; border-radius: 999px; font-weight: 600;">
+                    #{{ tag }}
+                  </span>
+                {% endfor %}
+                {% for kw in item.shared_bio_words %}
+                  <span style="background: rgba(200, 75, 49, 0.14); color: #8F321E; padding: 0.2rem 0.55rem; border-radius: 999px; font-weight: 500;">
+                    {{ kw }}
+                  </span>
+                {% endfor %}
+                {% if item.same_intent %}
+                  <span style="background: rgba(46, 125, 50, 0.12); color: #2E7D32; padding: 0.2rem 0.55rem; border-radius: 999px; font-weight: 600;">
+                    Same intent
+                  </span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Button -->
+          <div style="margin-top: 0.25rem;">
+            {% if item.conn_status == 'sent_accepted' or item.conn_status == 'received_accepted' %}
+              <button class="btn btn-secondary" style="width: 100%; opacity: 0.85;" disabled>Connected</button>
+            {% elif item.conn_status == 'sent_pending' %}
+              <button class="btn btn-secondary" style="width: 100%; opacity: 0.75;" disabled>Request Sent</button>
+            {% elif item.conn_status == 'received_pending' %}
+              <a href="{{ url_for('requests.view_requests') if 'requests.view_requests' in config else url_for('profile.edit_profile') }}" class="btn btn-primary" style="width: 100%; text-align: center; display: block;">Respond in Requests</a>
+            {% else %}
+              <form method="POST" action="{{ url_for('matches.connect_from_matches', target_id=p.id) }}" style="margin: 0;">
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Send Connect Request</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="padding: 2.25rem; border-radius: 18px; text-align: center;">
+      <h3 style="margin-top: 0;">No strong matches yet</h3>
+      <p style="opacity: 0.75; max-width: 480px; margin: 0.5rem auto 1.25rem;">
+        Add more interests (comma-separated) and a descriptive bio in your profile, or browse everyone in Explore.
+      </p>
+      <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary">Edit Interests &amp; Bio</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
