@@ -18,11 +18,12 @@ def index():
     if current_user.is_authenticated:
         return redirect(url_for("main.explore"))
     demo_profile = type("DemoProfile", (), {
+        "id": 0,
         "avatar_cfg": {
             "bg": "#FDE68A",
             "skin": "warm_ivory",
             "hair_color": "black",
-        }
+        },
     })()
     return render_template("home.html", profile=demo_profile, target_profile=demo_profile)
 
