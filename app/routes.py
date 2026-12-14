@@ -25,7 +25,19 @@ def index():
             "hair_color": "black",
         },
     })()
-    return render_template("home.html", profile=demo_profile, target_profile=demo_profile)
+    looking_options = [
+        ("library_partner", "Library Partner"),
+        ("event_partner", "Event Partner"),
+        ("restaurant_date", "Restaurant Date"),
+        ("dating", "Dating"),
+        ("friendship", "Friendship"),
+    ]
+    return render_template(
+        "home.html",
+        profile=demo_profile,
+        target_profile=demo_profile,
+        looking_options=looking_options,
+    )
 
 
 @main.route("/explore")
