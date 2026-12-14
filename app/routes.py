@@ -17,7 +17,14 @@ def _pending_count(me_id: int) -> int:
 def index():
     if current_user.is_authenticated:
         return redirect(url_for("main.explore"))
-    return render_template("home.html")
+    demo_profile = type("DemoProfile", (), {
+        "avatar_cfg": {
+            "bg": "#FDE68A",
+            "skin": "warm_ivory",
+            "hair_color": "black",
+        }
+    })()
+    return render_template("home.html", profile=demo_profile, target_profile=demo_profile)
 
 
 @main.route("/explore")

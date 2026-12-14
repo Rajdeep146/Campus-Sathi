@@ -1,4 +1,4 @@
-{% set cfg = target_profile.avatar_cfg %}
+{% set cfg = (target_profile.avatar_cfg if target_profile and target_profile.avatar_cfg else (profile.avatar_cfg if profile and profile.avatar_cfg else {'bg': '#FDE68A', 'skin': 'warm_ivory', 'hair_color': 'black'})) %}
 {% set skin_hex = {
   'porcelain': ('#FBE3D2', '#E8C3AA'),
   'warm_ivory': ('#F3C6A5', '#DCA47E'),
