@@ -38,7 +38,7 @@ def issue_otp(account):
     else:
         print(f"\n=== OTP for {account.email}: {code} ===")
         print(f"=== Mailer fallback reason: {error_msg} ===\n")
-        flash("Could not send email—check your server terminal for details and your code.")
+        flash(f"Email delivery unavailable ({error_msg}). Use verification code: {code}")
 
 
 @auth.route("/register", methods=["GET", "POST"])
@@ -82,13 +82,16 @@ def register():
 
 @auth.route("/verify", methods=["GET", "POST"])
 def verify():
-    email = session.get("pending_email")
+    email = (session.get("pending_email") or request.form.get("email") or request.args.get("email") or "").strip().lower()
+    if email:
+        session["pending_email"] = email
     account = Account.query.filter_by(email=email).first() if email else None
     if not account:
+        flash("Verification session expired. Please register or log in again.")
         return redirect(url_for("auth.register"))
 
     if request.method == "POST":
-        code = request.form.get("code", "").strip()
+        code = re.sub(r"\D", "", request.form.get("code", ""))
 
         if account.otp_attempts >= MAX_ATTEMPTS:
             flash("Too many wrong attempts. Please register again for a new code.")
@@ -118,7 +121,9 @@ def verify():
 
 @auth.route("/resend", methods=["POST"])
 def resend():
-    email = session.get("pending_email")
+    email = (session.get("pending_email") or request.form.get("email") or "").strip().lower()
+    if email:
+        session["pending_email"] = email
     account = Account.query.filter_by(email=email).first() if email else None
     if account and not account.is_verified:
         issue_otp(account)

@@ -1,3 +1,4 @@
+import os
 
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
@@ -12,6 +13,7 @@ login_manager.login_view = "auth.login"
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+    app.config["SECRET_KEY"] = app.config.get("SECRET_KEY") or os.environ.get("SECRET_KEY") or "campus-sathi-dev-secret-key"
 
     app.config["SQLALCHEMY_BINDS"] = {
         "chat": "sqlite:///chat_history.db"

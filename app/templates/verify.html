@@ -9,6 +9,7 @@
   <p class="subtitle">We sent a 6-digit verification code to <strong>{{ email }}</strong>.</p>
 
   <form method="post">
+    <input type="hidden" name="email" value="{{ email }}">
     <div class="form-group">
       <label for="code">Verification code</label>
       <input type="text" id="code" name="code" placeholder="000000" maxlength="6" inputmode="numeric"
@@ -20,6 +21,7 @@
   </form>
 
   <form method="post" action="{{ url_for('auth.resend') }}" style="margin-top: 10px;">
+    <input type="hidden" name="email" value="{{ email }}">
     <button type="submit" class="btn btn-ghost">Didn't get it? Resend code</button>
   </form>
 </div>
