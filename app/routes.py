@@ -25,13 +25,13 @@ def index():
             "hair_color": "black",
         },
     })()
-    looking_options = [
-        ("library_partner", "Library Partner"),
-        ("event_partner", "Event Partner"),
-        ("restaurant_date", "Restaurant Date"),
-        ("dating", "Dating"),
-        ("friendship", "Friendship"),
-    ]
+    looking_options = {
+        "library_partner": "Library Partner",
+        "event_partner": "Event Partner",
+        "restaurant_date": "Restaurant Date",
+        "dating": "Dating",
+        "friendship": "Friendship",
+    }
     return render_template(
         "home.html",
         profile=demo_profile,
